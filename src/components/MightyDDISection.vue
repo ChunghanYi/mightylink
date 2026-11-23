@@ -31,16 +31,8 @@ const features = [
     tagBg: 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800',
   },
   {
-    key: 'feat4',
-    tag: 'TLS Fingerprint (Mode #1)',
-    icon: 'M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4',
-    bgColor: 'bg-purple-50 dark:bg-purple-950/80',
-    textColor: 'text-purple-600 dark:text-purple-400',
-    tagBg: 'bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border-purple-200/80 dark:border-purple-800',
-  },
-  {
     key: 'feat5',
-    tag: 'DDoS Defense (Mode #2)',
+    tag: 'DDoS Defense',
     icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
     bgColor: 'bg-rose-50 dark:bg-rose-950/80',
     textColor: 'text-rose-600 dark:text-rose-400',
@@ -142,7 +134,7 @@ const features = [
             </p>
             <div class="mt-4 flex flex-wrap gap-1.5">
               <span
-                v-for="chip in ['DHCP Server / Snooping', 'DNS Sinkhole', 'Honeypot', 'TLS Fingerprint', 'DDoS Defense', 'eBPF XDP ACL']"
+                v-for="chip in ['DHCP Server / Snooping', 'DNS Sinkhole', 'Honeypot', 'DDoS Defense', 'eBPF XDP ACL']"
                 :key="chip"
                 class="rounded-lg border border-indigo-200/80 dark:border-indigo-800/80 bg-white/90 dark:bg-slate-900/90 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300"
               >
@@ -169,7 +161,7 @@ const features = [
             </p>
             <div class="mt-4 flex flex-wrap gap-1.5">
               <span
-                v-for="chip in ['DHCP Server', 'DNS Server (Sinkhole)', 'Honeypot', 'AI Gateway', 'DDoS Defense', 'eBPF XDP ACL']"
+                v-for="chip in ['DHCP Server', 'DNS Server (Sinkhole)', 'Honeypot', 'DDoS Defense', 'eBPF XDP ACL']"
                 :key="chip"
                 class="rounded-lg border border-purple-200/80 dark:border-purple-800/80 bg-white/90 dark:bg-slate-900/90 px-2.5 py-1 text-xs font-semibold text-purple-700 dark:text-purple-300"
               >
