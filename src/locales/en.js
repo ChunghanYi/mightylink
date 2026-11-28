@@ -222,4 +222,7 @@ export default {
     searchPlaceholder: 'Search topics or keywords...',
     noResults: 'No technical articles found matching your criteria.',
   },
+  footer: {
+    totalVisits: 'Total Visits: {count}',
+  },
 }

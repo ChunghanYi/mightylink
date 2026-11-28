@@ -222,4 +222,7 @@ export default {
     searchPlaceholder: '기술 주제 또는 키워드 검색...',
     noResults: '조건에 맞는 기술 블로그 글이 없습니다.',
   },
+  footer: {
+    totalVisits: '누적 방문 {count}회',
+  },
 }
