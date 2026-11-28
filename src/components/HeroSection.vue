@@ -509,7 +509,7 @@ onUnmounted(() => {
             </div>
             <button
               type="button"
-              @click="handleDownload(DOC_KEYS.DDI, './docs/Mighty_Protective_DNS_DHCP_IPAM_v0.7.pdf', 'Mighty_Protective_DNS_DHCP_IPAM_v0.7.pdf')"
+              @click="handleDownload(DOC_KEYS.DDI, './docs/Mighty_Protective_DNS_DHCP_IPAM_v0.9.pdf', 'Mighty_Protective_DNS_DHCP_IPAM_v0.9.pdf')"
               :disabled="isDownloading[DOC_KEYS.DDI]"
               class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 shadow-xs transition active:scale-95 disabled:opacity-70 cursor-pointer"
             >
