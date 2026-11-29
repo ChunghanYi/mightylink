@@ -1,7 +1,8 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { DOC_KEYS, fetchDocCount, incrementDocCount, getLocalCount } from '../services/counter.js'
+import { DOC_KEYS, fetchAllCounts, getLocalCount } from '../services/counter.js'
+import { DOCUMENTS, docPath } from '../config/documents.js'
 
 const { t } = useI18n()
 const canvasRef = ref(null)
@@ -26,48 +27,42 @@ const formatCount = (val) => {
   return val.toLocaleString()
 }
 
-const handleDownload = async (docKey, filePath, fileName) => {
+const refreshCounts = async () => {
+  const all = await fetchAllCounts()
+  for (const key of Object.keys(counts.value)) {
+    counts.value[key] = all[key]
+  }
+}
+
+const handleDownload = (docKey) => {
   if (isDownloading.value[docKey]) return
   isDownloading.value[docKey] = true
 
-  // Trigger file download immediately
+  // PDF 요청 자체가 서버(Pages Function)에서 집계되므로 여기서는 다운로드만 트리거
   const link = document.createElement('a')
-  link.href = filePath
-  link.download = fileName
+  link.href = docPath(docKey)
+  link.download = DOCUMENTS[docKey].file
   link.target = '_blank'
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
 
-  // Increment count on serverless Counter API
-  try {
-    const updatedCount = await incrementDocCount(docKey)
-    counts.value[docKey] = updatedCount
-  } catch (err) {
-    console.error('Count update error:', err)
-  } finally {
-    setTimeout(() => {
+  // 서버 집계가 반영된 뒤 최신 값으로 갱신
+  setTimeout(async () => {
+    try {
+      await refreshCounts()
+    } finally {
       isDownloading.value[docKey] = false
-    }, 600)
-  }
+    }
+  }, 1200)
 }
 
 let animId = null
 let onResize = null
 
 onMounted(async () => {
-  // Fetch latest counts from serverless Counter API
-  Promise.all([
-    fetchDocCount(DOC_KEYS.XDDOS),
-    fetchDocCount(DOC_KEYS.ADC),
-    fetchDocCount(DOC_KEYS.CONNECT),
-    fetchDocCount(DOC_KEYS.DDI),
-  ]).then(([xddosCount, adcCount, connectCount, ddiCount]) => {
-    counts.value[DOC_KEYS.XDDOS] = xddosCount
-    counts.value[DOC_KEYS.ADC] = adcCount
-    counts.value[DOC_KEYS.CONNECT] = connectCount
-    counts.value[DOC_KEYS.DDI] = ddiCount
-  })
+  // Fetch latest counts (Cloudflare D1)
+  refreshCounts()
 
   const canvas = canvasRef.value
   if (!canvas || !canvas.parentElement) return
@@ -395,7 +390,7 @@ onUnmounted(() => {
             </div>
             <button
               type="button"
-              @click="handleDownload(DOC_KEYS.XDDOS, './docs/Mighty_DDoS_Mitigator_v1.02.pdf', 'Mighty_DDoS_Mitigator_v1.02.pdf')"
+              @click="handleDownload(DOC_KEYS.XDDOS)"
               :disabled="isDownloading[DOC_KEYS.XDDOS]"
               class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-rose-400 dark:hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-300 shadow-xs transition active:scale-95 disabled:opacity-70 cursor-pointer"
             >
@@ -431,7 +426,7 @@ onUnmounted(() => {
             </div>
             <button
               type="button"
-              @click="handleDownload(DOC_KEYS.ADC, './docs/Mighty_ADC_v0.96.pdf', 'Mighty_ADC_v0.96.pdf')"
+              @click="handleDownload(DOC_KEYS.ADC)"
               :disabled="isDownloading[DOC_KEYS.ADC]"
               class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-400 dark:hover:border-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-300 shadow-xs transition active:scale-95 disabled:opacity-70 cursor-pointer"
             >
@@ -467,7 +462,7 @@ onUnmounted(() => {
             </div>
             <button
               type="button"
-              @click="handleDownload(DOC_KEYS.CONNECT, './docs/Mighty_Connect_Security_Platform_v1.02.pdf', 'Mighty_Connect_Security_Platform_v1.02.pdf')"
+              @click="handleDownload(DOC_KEYS.CONNECT)"
               :disabled="isDownloading[DOC_KEYS.CONNECT]"
               class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-cyan-400 dark:hover:border-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-300 shadow-xs transition active:scale-95 disabled:opacity-70 cursor-pointer"
             >
@@ -509,7 +504,7 @@ onUnmounted(() => {
             </div>
             <button
               type="button"
-              @click="handleDownload(DOC_KEYS.DDI, './docs/Mighty_Protective_DNS_DHCP_IPAM_v0.9.pdf', 'Mighty_Protective_DNS_DHCP_IPAM_v0.9.pdf')"
+              @click="handleDownload(DOC_KEYS.DDI)"
               :disabled="isDownloading[DOC_KEYS.DDI]"
               class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 shadow-xs transition active:scale-95 disabled:opacity-70 cursor-pointer"
             >

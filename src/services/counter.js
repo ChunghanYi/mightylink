@@ -1,140 +1,90 @@
 /**
- * Document Download Counter Service
- * Uses Abacus API (public counter) with LocalStorage fallback & caching
+ * Download / Visit Counter Service
+ * Backend: Cloudflare Pages Functions + D1 (functions/api/*, functions/docs/[file].js)
+ *
+ * - PDF 다운로드 집계는 서버에서 PDF 요청 자체를 가로채 처리하므로
+ *   프론트엔드는 값을 조회/표시만 한다.
+ * - API 실패 시(로컬 vite 개발 서버, 로컬 Apache 등) localStorage 의 마지막 값을 표시하며,
+ *   로컬에서 임의로 값을 증가시키지 않는다.
  */
-
-const NAMESPACE = 'mightylink.com'
-const PRIMARY_API = 'https://abacus.jasoncameron.dev'
-
-const STORAGE_KEY_PREFIX = 'mightylink_doc_count_'
+import { DOCUMENTS, PAGE_VIEW_KEY } from '../config/documents.js'
 
 export const DOC_KEYS = {
   XDDOS: 'doc_xddos',
   ADC: 'doc_adc',
   CONNECT: 'doc_connect',
   DDI: 'doc_ddi',
-  PAGE_VIEW: 'page_views'
+  PAGE_VIEW: PAGE_VIEW_KEY,
 }
 
+const STORAGE_KEY_PREFIX = 'mightylink_doc_count_'
 const SESSION_VIEW_KEY = 'mightylink_page_viewed'
+const TIMEOUT_MS = 4000
 
-/**
- * Check if running on local development/test environment
- */
 export function isLocalHost() {
   if (typeof window === 'undefined') return false
   const host = window.location.hostname
-  return (
-    host === 'localhost' ||
-    host === '127.0.0.1' ||
-    host === '[::1]' ||
-    host.endsWith('.local')
-  )
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host.endsWith('.local')
 }
 
-/**
- * Get cached count from localStorage
- */
-export function getLocalCount(docKey) {
+export function getLocalCount(key) {
   try {
-    const val = localStorage.getItem(`${STORAGE_KEY_PREFIX}${docKey}`)
-    return val !== null ? parseInt(val, 10) : 0
+    const val = localStorage.getItem(`${STORAGE_KEY_PREFIX}${key}`)
+    return val !== null ? parseInt(val, 10) || 0 : 0
   } catch (e) {
     return 0
   }
 }
 
-/**
- * Save count to localStorage
- */
-export function setLocalCount(docKey, count) {
+function setLocalCount(key, count) {
   try {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}${docKey}`, String(count))
+    localStorage.setItem(`${STORAGE_KEY_PREFIX}${key}`, String(count))
   } catch (e) {
     // ignore quota/storage errors
   }
 }
 
-/**
- * Fetch the current download count for a given document key
- * @param {string} docKey - e.g. 'doc_xddos', 'doc_adc', 'doc_connect'
- * @returns {Promise<number>}
- */
-export async function fetchDocCount(docKey) {
-  const cached = getLocalCount(docKey)
+async function apiFetch(path, options = {}) {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 4000)
-
-    const res = await fetch(`${PRIMARY_API}/get/${NAMESPACE}/${docKey}`, {
-      signal: controller.signal
-    })
+    const res = await fetch(path, { ...options, cache: 'no-store', signal: controller.signal })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
+  } finally {
     clearTimeout(timeoutId)
+  }
+}
 
-    if (res.ok) {
-      const data = await res.json()
-      if (typeof data.value === 'number') {
-        setLocalCount(docKey, data.value)
-        return data.value
-      }
+/** API 경로: 사이트 base('./')를 따르도록 상대 경로 사용 */
+const apiUrl = (p) => new URL(`./api/${p}`, document.baseURI).toString()
+
+/**
+ * 전체 카운터 값을 조회한다. 실패 시 캐시 값을 반환.
+ * @returns {Promise<Record<string, number>>}
+ */
+export async function fetchAllCounts() {
+  const keys = [...Object.keys(DOCUMENTS), PAGE_VIEW_KEY]
+  try {
+    const data = await apiFetch(apiUrl('counts'))
+    const out = {}
+    for (const k of keys) {
+      const v = typeof data[k] === 'number' ? data[k] : getLocalCount(k)
+      setLocalCount(k, v)
+      out[k] = v
     }
-    return cached
+    return out
   } catch (err) {
-    console.warn(`[DocCounter] Failed to fetch count for ${docKey}, using cache:`, err)
-    return cached
+    console.warn('[Counter] Failed to fetch counts, using cache:', err)
+    return Object.fromEntries(keys.map((k) => [k, getLocalCount(k)]))
   }
 }
 
 /**
- * Increment the download count for a given document key
- * @param {string} docKey - e.g. 'doc_xddos', 'doc_adc', 'doc_connect'
- * @returns {Promise<number>} - New count
- */
-export async function incrementDocCount(docKey) {
-  const current = getLocalCount(docKey)
-
-  // Prevent incrementing production count when testing on localhost
-  if (isLocalHost()) {
-    console.info(`[DocCounter] Localhost detected — skipping remote increment for ${docKey}`)
-    return fetchDocCount(docKey)
-  }
-
-  try {
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 4000)
-
-    const res = await fetch(`${PRIMARY_API}/hit/${NAMESPACE}/${docKey}`, {
-      signal: controller.signal
-    })
-    clearTimeout(timeoutId)
-
-    if (res.ok) {
-      const data = await res.json()
-      if (typeof data.value === 'number') {
-        setLocalCount(docKey, data.value)
-        return data.value
-      }
-    }
-  } catch (err) {
-    console.warn(`[DocCounter] Failed to increment count for ${docKey} online, fallback to local:`, err)
-  }
-
-  // Fallback: Increment local count
-  const newCount = current + 1
-  setLocalCount(docKey, newCount)
-  return newCount
-}
-
-/**
- * Record a page visit (once per browser session, skipped on localhost)
- * and return the latest total page view count.
+ * 방문 기록 (브라우저 세션당 1회, localhost 제외) 후 최신 방문자 수 반환.
  * @returns {Promise<number>}
  */
 export async function trackPageView() {
-  if (isLocalHost()) {
-    return fetchDocCount(DOC_KEYS.PAGE_VIEW)
-  }
-
   let alreadyViewed = false
   try {
     alreadyViewed = sessionStorage.getItem(SESSION_VIEW_KEY) === '1'
@@ -142,15 +92,23 @@ export async function trackPageView() {
     // ignore storage errors
   }
 
-  if (alreadyViewed) {
-    return fetchDocCount(DOC_KEYS.PAGE_VIEW)
+  if (alreadyViewed || isLocalHost()) {
+    return (await fetchAllCounts())[PAGE_VIEW_KEY]
   }
 
   try {
-    sessionStorage.setItem(SESSION_VIEW_KEY, '1')
-  } catch (e) {
-    // ignore storage errors
+    const data = await apiFetch(apiUrl('visit'), { method: 'POST' })
+    if (typeof data.value === 'number') {
+      try {
+        sessionStorage.setItem(SESSION_VIEW_KEY, '1')
+      } catch (e) {
+        // ignore storage errors
+      }
+      setLocalCount(PAGE_VIEW_KEY, data.value)
+      return data.value
+    }
+  } catch (err) {
+    console.warn('[Counter] Failed to record visit, using cache:', err)
   }
-
-  return incrementDocCount(DOC_KEYS.PAGE_VIEW)
+  return getLocalCount(PAGE_VIEW_KEY)
 }
