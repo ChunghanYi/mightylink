@@ -11,7 +11,7 @@
  */
 export const DOCUMENTS = {
   doc_xddos: { file: 'Mighty_DDoS_Mitigator_v1.02.pdf' },
-  doc_adc: { file: 'Mighty_ADC_v0.96.pdf' },
+  doc_adc: { file: 'Mighty_ADC_v0.98.pdf' },
   doc_connect: { file: 'Mighty_Connect_Security_Platform_v1.02.pdf' },
   doc_ddi: { file: 'Mighty_Protective_DNS_DHCP_IPAM_v0.91.pdf' },
 }
