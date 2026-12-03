@@ -28,6 +28,7 @@ export function isLocalHost() {
 }
 
 export function getLocalCount(key) {
+  if (typeof window === 'undefined') return 0
   try {
     const val = localStorage.getItem(`${STORAGE_KEY_PREFIX}${key}`)
     return val !== null ? parseInt(val, 10) || 0 : 0
@@ -37,6 +38,7 @@ export function getLocalCount(key) {
 }
 
 function setLocalCount(key, count) {
+  if (typeof window === 'undefined') return
   try {
     localStorage.setItem(`${STORAGE_KEY_PREFIX}${key}`, String(count))
   } catch (e) {

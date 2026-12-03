@@ -3,6 +3,7 @@ import { ref } from 'vue'
 export const isDark = ref(false)
 
 export function initTheme() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return
   const saved = localStorage.getItem('theme')
   if (saved === 'dark') {
     isDark.value = true
@@ -15,6 +16,7 @@ export function initTheme() {
 
 export function toggleTheme() {
   isDark.value = !isDark.value
+  if (typeof window === 'undefined' || typeof document === 'undefined') return
   if (isDark.value) {
     document.documentElement.classList.add('dark')
     localStorage.setItem('theme', 'dark')
